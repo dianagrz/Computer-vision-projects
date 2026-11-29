@@ -98,7 +98,8 @@ int main(){
         imshow("Webcam", frame);
 
         int key = waitKey(1);
-        if (key == 27) {
+        // ESC o la X de la ventana terminan el programa
+        if (key == 27 || getWindowProperty("Webcam", WND_PROP_VISIBLE) < 1) {
              break;
         }
     }

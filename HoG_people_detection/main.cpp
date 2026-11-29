@@ -5,47 +5,6 @@ using namespace cv;
 
 int search_radius = 64;
 Scalar green(0, 255, 0);
-/** 
-int main(){
-    cv::HOGDescriptor hog; //Crea el objeto que calcula las caracteristicas de hog 
-    hog.setSVMDetector( // Carga los coeficientes del SVM entrenado a hog
-        cv::HOGDescriptor::getDefaultPeopleDetector()
-    ); 
-    VideoCapture camera(0);
-
-    if (!camera.isOpened()) {
-        cout << "Error abriendo la camara" << endl;
-        return 1;
-    }
-
-    vector<Rect> found_locations;
-    Mat frame, gray_frame;
-
-    while (true) {
-        if (!camera.read(frame) || frame.empty()) {
-            cout << "Error leyendo frame" << endl;
-            break;
-        }
-
-        hog.detectMultiScale(frame, found_locations);
-
-        for(Rect& location: found_locations){
-            rectangle(frame, location, Scalar(0,255,0), 2);
-        }
-
-        imshow("Webcam", frame);
-
-        int key = waitKey(1);
-        if (key == 27) {
-             break;
-        }
-    }
-
-    camera.release();
-    destroyAllWindows();
-    return 0;
-}
-**/
 
 bool follow_person(Rect& region, Mat& frame, HOGDescriptor& hog){
     Rect search_area(region.x - search_radius, region.y - search_radius,
@@ -122,7 +81,8 @@ int main(){
         imshow("Webcam", frame);
 
         int key = waitKey(1);
-        if (key == 27) {
+        // ESC o la X de la ventana terminan el programa
+        if (key == 27 || getWindowProperty("Webcam", WND_PROP_VISIBLE) < 1) {
              break;
         }
     }

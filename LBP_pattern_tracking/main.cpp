@@ -41,19 +41,74 @@ bool find_texture(Mat& referencia, Mat& gris, Rect& region, float& distance) {
     return best_distance > lost_threshold;
 }
 
-// Captura un cuadro y permite seleccionar la region con la textura
+const string WINDOW = "Webcam";
+const int MIN_REGION_SIZE = 10;  // lado minimo (px) de la region seleccionada
+
+// Estado del raton mientras se selecciona la textura. Es global para que el
+// callback siga apuntando a memoria valida despues de la seleccion.
+struct Selection {
+    bool dragging = false;
+    bool done = false;
+    Point start, end;
+};
+Selection selection;
+
+void on_mouse(int event, int x, int y, int, void*) {
+    if (event == EVENT_LBUTTONDOWN) {
+        selection.dragging = true;
+        selection.done = false;
+        selection.start = selection.end = Point(x, y);
+    } else if (event == EVENT_MOUSEMOVE && selection.dragging) {
+        selection.end = Point(x, y);
+    } else if (event == EVENT_LBUTTONUP && selection.dragging) {
+        selection.dragging = false;
+        selection.end = Point(x, y);
+        selection.done = true;
+    }
+}
+
+// true si el usuario cerro la ventana con la X
+bool window_closed(const string& name) {
+    return getWindowProperty(name, WND_PROP_VISIBLE) < 1;
+}
+
+// Muestra la camara en vivo hasta que el usuario arrastra un rectangulo con el raton
+// sobre la textura. Al soltar el boton, frame contiene el cuadro de la seleccion.
+// Devuelve false si se cancela (ESC o cerrar la ventana) o si falla la camara.
 bool select_texture(VideoCapture& camera, Mat& frame, Rect& region) {
-    if (!camera.read(frame)) {
-        cout << "Error leeyendo frame" << endl;
-        return false;
+    namedWindow(WINDOW, WINDOW_AUTOSIZE);  // tamano 1:1 para que el raton use coordenadas de imagen
+    selection = Selection();
+    setMouseCallback(WINDOW, on_mouse);
+
+    Mat display;
+    while (true) {
+        if (!camera.read(frame)) {
+            cout << "Error leeyendo frame" << endl;
+            return false;
+        }
+        Rect rect = Rect(selection.start, selection.end) & Rect(0, 0, frame.cols, frame.rows);
+
+        if (selection.done) {
+            if (rect.width >= MIN_REGION_SIZE && rect.height >= MIN_REGION_SIZE) {
+                region = rect;
+                return true;
+            }
+            selection.done = false;  // region demasiado pequena: se ignora y se sigue esperando
+        }
+
+        display = frame.clone();
+        if (selection.dragging) {
+            rectangle(display, rect, Scalar(255, 255, 0), 2);
+        }
+        putText(display, "Arrastra el raton sobre la textura a seguir",
+                Point(10, 25), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(255, 255, 0), 2);
+        imshow(WINDOW, display);
+
+        int key = waitKey(1);
+        if (key == 27 || window_closed(WINDOW)) {
+            return false;
+        }
     }
-    Rect selected = selectROI("Seleccionar textura", frame);
-    destroyWindow("Seleccionar textura");
-    if (selected.area() == 0) {
-        return false;
-    }
-    region = selected;
-    return true;
 }
 
 int main(){
@@ -68,7 +123,7 @@ int main(){
     Rect region;
 
     if (!select_texture(camera, frame, region)) {
-        cout << "No se selecciono ninguna region" << endl;
+        cout << "Seleccion cancelada" << endl;
         return 1;
     }
     cvtColor(frame, gris, COLOR_BGR2GRAY);
@@ -105,10 +160,11 @@ int main(){
                 Point(10, 25), FONT_HERSHEY_SIMPLEX, 0.6, color, 2);
         putText(frame, cv::format("FPS: %.1f", fps),
                 Point(10, 50), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(255, 255, 0), 2);
-        imshow("Webcam", frame);
+        imshow(WINDOW, frame);
 
         int key = waitKey(1);
-        if (key == 27) {
+        // ESC o la X de la ventana terminan el programa
+        if (key == 27 || window_closed(WINDOW)) {
              break;
         }
     }

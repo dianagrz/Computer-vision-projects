@@ -4,10 +4,6 @@
 
 Detecta las regiones de piel en la imagen de la webcam y las resalta con un pseudocolor.
 
-## Objetivo
-
-_Por completar._
-
 ## Cómo funciona
 
 Cada píxel se clasifica como piel si cumple **todas** estas reglas:
@@ -26,7 +22,3 @@ Los píxeles que cumplen las reglas se pintan de color cian sobre el cuadro orig
 
 <!-- ![Piel detectada](capturas/piel.png) -->
 _Por completar: en qué condiciones de luz funciona bien y en cuáles falla._
-
-## Conclusiones
-
-_Por completar._

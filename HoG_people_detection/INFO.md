@@ -4,10 +4,6 @@
 
 Detecta personas en tiempo real con la webcam y sigue a la que está más cerca de la cámara.
 
-## Objetivo
-
-_Por completar: qué se buscaba aprender o resolver con esta práctica._
-
 ## Cómo funciona
 
 1. Se carga el descriptor HoG de OpenCV con el **SVM pre-entrenado para personas** (`getDefaultPeopleDetector`).
@@ -19,7 +15,7 @@ _Por completar: qué se buscaba aprender o resolver con esta práctica._
 ## Cómo usarlo
 
 - Párate frente a la cámara con el cuerpo visible; el recuadro verde indica a quién se sigue.
-- `ESC` cierra la ventana.
+- `ESC` o la X de la ventana cierran el programa.
 
 ## Resultados
 
