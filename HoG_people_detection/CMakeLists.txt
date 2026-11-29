@@ -3,7 +3,7 @@ project(HoG_people_detection)
 
 set(CMAKE_CXX_STANDARD 20)
 
-set(OpenCV_DIR "C:/Users/didig/Documents/opencv/build")
+set(OpenCV_DIR "C:/Users/didig/Documents/opencv/build" CACHE PATH "Carpeta build de OpenCV")
 
 add_executable(HoG_people_detection main.cpp)
 

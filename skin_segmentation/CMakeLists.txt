@@ -3,7 +3,7 @@ project(skin_segmentation)
 
 set(CMAKE_CXX_STANDARD 20)
 
-set(OpenCV_DIR "C:/opencv/build")
+set(OpenCV_DIR "C:/Users/didig/Documents/opencv/build" CACHE PATH "Carpeta build de OpenCV")
 
 add_executable(skin_segmentation main.cpp)
 

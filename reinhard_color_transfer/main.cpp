@@ -28,9 +28,9 @@ float transform_pixel(float pixel, float mean_s, float mean_r, float dev_s, floa
     return (pixel - mean_s) * (dev_r/dev_s) + mean_r;
 }
 
-int main(){
-    String img_path = "image.png"; 
-    String ref_path = "referencia.png";
+int main(int argc, char** argv){
+    String img_path = argc > 1 ? argv[1] : "image.png";
+    String ref_path = argc > 2 ? argv[2] : "referencia.png";
     Mat img8 = imread(img_path, IMREAD_COLOR);
     Mat ref = imread(ref_path, IMREAD_COLOR);
     if (img8.empty() || ref.empty()){
