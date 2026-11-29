@@ -5,14 +5,6 @@ de "Agentes Inteligentes". En particular, aplican conceptos de visión por
 computadora implementados con apoyo de estructuras y métodos de OpenCV en 
 c++.
 
-## Como correr
-
-´´´powershell
-cmake -B .\build\ 
-cmake --build .\build\
-.\build\Debug\
-´´´
-
 ## Lanzador grafico
 
 Desde la raiz del repositorio se pueden compilar todos los proyectos a la vez
@@ -32,3 +24,12 @@ python launcher.py
 El lanzador lista los proyectos, permite elegir las imagenes o carpetas que usa
 cada uno, los ejecuta y muestra su salida de consola. El boton "Compilar todo"
 hace los dos pasos de CMake anteriores.
+
+### Informacion de cada proyecto
+
+El panel "Informacion del proyecto" muestra el archivo `INFO.md` de la carpeta
+de cada proyecto. Se escribe en Markdown sencillo (titulos `#`, listas, **negritas**,
+`codigo`, enlaces e imagenes `![texto](capturas/foto.png)`). El boton
+"Editar informacion" abre el archivo y "Recargar" muestra los cambios.
+
+Las imagenes PNG y GIF se ven siempre; para JPG instala Pillow: `pip install pillow`.

@@ -1,0 +1,32 @@
+# Segmentación de piel
+
+**Materia:** Agentes Inteligentes · **Técnica:** Umbrales en los espacios de color RGB y HSV
+
+Detecta las regiones de piel en la imagen de la webcam y las resalta con un pseudocolor.
+
+## Objetivo
+
+_Por completar._
+
+## Cómo funciona
+
+Cada píxel se clasifica como piel si cumple **todas** estas reglas:
+
+- **HSV:** tono `H` entre 0° y 50°, saturación `S` entre 0.23 y 0.68.
+- **RGB:** `R > 95`, `G > 40`, `B > 20`, el rojo domina (`R > G` y `R > B`) y `|R − G| > 15`.
+
+Los píxeles que cumplen las reglas se pintan de color cian sobre el cuadro original.
+
+## Cómo usarlo
+
+- Pon las manos o la cara frente a la cámara; las zonas detectadas se pintan.
+- `ESC` cierra la ventana.
+
+## Resultados
+
+<!-- ![Piel detectada](capturas/piel.png) -->
+_Por completar: en qué condiciones de luz funciona bien y en cuáles falla._
+
+## Conclusiones
+
+_Por completar._
