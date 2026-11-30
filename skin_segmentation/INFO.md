@@ -13,6 +13,8 @@ Cada píxel se clasifica como piel si cumple **todas** estas reglas:
 
 Los píxeles que cumplen las reglas se pintan de color cian sobre el cuadro original.
 
+> Basado en [Human Skin Detection Using RGB, HSV and YCbCr Color Models](https://doi.org/10.48550/arXiv.1708.02694)
+
 ## Cómo usarlo
 
 - Pon las manos o la cara frente a la cámara; las zonas detectadas se pintan.

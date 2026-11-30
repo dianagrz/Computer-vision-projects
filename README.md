@@ -29,7 +29,7 @@ hace los dos pasos de CMake anteriores.
 
 El panel "Informacion del proyecto" muestra el archivo `INFO.md` de la carpeta
 de cada proyecto. Se escribe en Markdown sencillo (titulos `#`, listas, **negritas**,
-`codigo`, enlaces e imagenes `![texto](capturas/foto.png)`). El boton
-"Editar informacion" abre el archivo y "Recargar" muestra los cambios.
+`codigo`, enlaces e imagenes `![texto](capturas/foto.png)`).
+Para ver los cambios hechos al archivo, vuelve a seleccionar el proyecto en la lista.
 
 Las imagenes PNG y GIF se ven siempre; para JPG instala Pillow: `pip install pillow`.

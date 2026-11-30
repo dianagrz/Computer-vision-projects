@@ -4,8 +4,6 @@
 
 Separa el objeto principal del fondo de una imagen y obtiene su esqueleto.
 
-![Imagen de ejemplo](gato.jpeg)
-
 ## Cómo funciona
 
 1. **Segmentación:** la imagen se suaviza y se pasa al espacio **Lab**. Se calcula el color promedio (dominado por el fondo) y la distancia de cada píxel a ese promedio en los canales `a` y `b`. Un umbral de **Otsu** sobre esa distancia separa objeto y fondo.
@@ -18,3 +16,19 @@ Separa el objeto principal del fondo de una imagen y obtiene su esqueleto.
 - Se abren tres ventanas: original, segmentación y esqueleto. Cualquier tecla las cierra.
 
 ## Resultados
+
+<table>
+  <tr>
+    <td align="center"><img src="gato.jpeg" alt="Gato" width="230"><br>Original</td>
+    <td align="center"><img src="results/gato_segmentation.png" alt="Segmentación" width="230"><br>Segmentación</td>
+    <td align="center"><img src="results/gato_skeleton.png" alt="Esqueleto" width="230"><br>Esqueleto</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="termo.jpeg" alt="Termo" width="230"><br>Original</td>
+    <td align="center"><img src="results/termo_segmentation.png" alt="Segmentación" width="230"><br>Segmentación</td>
+    <td align="center"><img src="results/termo_skeleton.png" alt="Esqueleto" width="230"><br>Esqueleto</td>
+  </tr>
+</table>

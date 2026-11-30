@@ -15,6 +15,8 @@ Sigue en tiempo real una textura elegida por el usuario en la imagen de la webca
 
 En pantalla se muestran la distancia LBP y los cuadros por segundo.
 
+> Basado en [Multiresolution gray-scale and rotation invariant texture classification with local binary patterns](https://ieeexplore.ieee.org/document/1017623). En este trabajo no se aplica la invarianza de la rotación.
+
 ## Cómo usarlo
 
 - Con la cámara en vivo, arrastra el ratón sobre la textura; al soltar el botón comienza el seguimiento.

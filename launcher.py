@@ -37,7 +37,7 @@ IMAGE_TYPES = [("Imagenes", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif"), ("To
 # Cada proyecto: carpeta (= nombre del target en CMake), titulo, descripcion corta,
 # indicaciones de uso y argumentos. Cada argumento es
 # (etiqueta, tipo, valor por defecto relativo a la carpeta).
-# "visible": False lo oculta del lanzador sin borrarlo.
+# Agregar "visible": False a un proyecto lo oculta del lanzador sin borrarlo.
 ALL_PROJECTS = [
     {
         "dir": "HoG_people_detection",
@@ -80,33 +80,10 @@ ALL_PROJECTS = [
         "desc": "Extrae caracteristicas de Fourier de cada ventana de las texturas y las guarda en un CSV.",
         "hint": "Escribe el resultado en el CSV indicado; el avance se muestra abajo.",
         "args": [("Carpeta de imagenes", "dir", "brodatz"), ("CSV de salida", "save", "features.csv")],
-        "visible": False,
     },
 ]
 PROJECTS = [p for p in ALL_PROJECTS if p.get("visible", True)]
 
-INFO_TEMPLATE = """# {title}
-
-{desc}
-
-## Objetivo
-
-_Por completar._
-
-## Como funciona
-
-1. _Paso 1_
-2. _Paso 2_
-
-## Resultados
-
-<!-- Guarda capturas en esta carpeta y enlazalas asi: ![Resultado](capturas/resultado.png) -->
-_Por completar._
-
-## Conclusiones
-
-_Por completar._
-"""
 
 
 def find_executable(target):
@@ -158,12 +135,17 @@ class MarkdownView(ttk.Frame):
         t.tag_bind("link", "<Enter>", lambda e: t.configure(cursor="hand2"))
         t.tag_bind("link", "<Leave>", lambda e: t.configure(cursor="arrow"))
         self._images = []   # referencias para que Tk no libere las imagenes
+        self._photo_cache = {}  # (ruta, fecha, ancho, alto) -> imagen ya escalada
+        self._embedded = []     # marcos con filas de imagenes insertados en el texto
         self._links = 0
 
     # ---- API ----
     def show(self, markdown, base_dir):
         self.base_dir = Path(base_dir)
         self._images.clear()
+        for frame in self._embedded:
+            frame.destroy()
+        self._embedded.clear()
         t = self.text
         t.configure(state=tk.NORMAL)
         t.delete("1.0", tk.END)
@@ -183,8 +165,38 @@ class MarkdownView(ttk.Frame):
                 self.text.insert(tk.END, "\n\n")
                 paragraph.clear()
 
-        for raw in markdown.splitlines():
+        lines = markdown.splitlines()
+        i = 0
+        while i < len(lines):
+            raw = lines[i]
+            i += 1
             line = raw.rstrip()
+            lowered = line.strip().lower()
+            # Bloque HTML con imagenes: <table>...</table> o lineas con <img> / <p>
+            if not in_code and (lowered.startswith("<table") or lowered.startswith("<img")
+                                or (lowered.startswith("<p") and
+                                    ("<img" in lowered or (i < len(lines) and "<img" in lines[i].lower())))):
+                flush()
+                block = [line]
+                if lowered.startswith("<table"):
+                    while "</table>" not in block[-1].lower() and i < len(lines):
+                        block.append(lines[i])
+                        i += 1
+                else:
+                    while i < len(lines) and lines[i].strip():
+                        block.append(lines[i])
+                        i += 1
+                self._html_images("\n".join(block))
+                continue
+            # Tabla Markdown: lineas consecutivas que empiezan con "|"
+            if not in_code and lowered.startswith("|"):
+                flush()
+                block = [line]
+                while i < len(lines) and lines[i].strip().startswith("|"):
+                    block.append(lines[i])
+                    i += 1
+                self._table(block)
+                continue
             if line.strip().startswith("```"):
                 flush()
                 in_code = not in_code
@@ -260,26 +272,129 @@ class MarkdownView(ttk.Frame):
         else:
             webbrowser.open(url)
 
-    def _image(self, src, alt):
-        path = (self.base_dir / src).resolve()
-        max_w = max(self.text.winfo_width() - 60, 420)
-        max_h = 380
-        photo = None
+    def _table(self, block):
+        """Tabla Markdown sencilla; la primera fila es el encabezado."""
+        rows = []
+        for line in block:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+                continue  # fila separadora |---|---|
+            rows.append(cells)
+        if not rows:
+            return
+        bg = self.text.cget("background")
+        normal = self.text.cget("font")
+        bold = self.text.tag_cget("bold", "font")
+        table = tk.Frame(self.text, background="#d0d7de")  # el fondo hace de borde entre celdas
+        for r, cells in enumerate(rows):
+            for c, cell in enumerate(cells):
+                strong = r == 0 or (cell.startswith("**") and cell.endswith("**"))
+                text = re.sub(r"\*\*|`", "", cell)
+                text = re.sub(r"(?<!\w)[*_]([^*_]+)[*_](?!\w)", r"\1", text)
+                tk.Label(table, text=text, font=bold if strong else normal, anchor="w",
+                         background="#f6f8fa" if r == 0 else bg, padx=8, pady=3
+                         ).grid(row=r, column=c, sticky="nsew", padx=(0 if c else 1, 1),
+                                pady=(0 if r else 1, 1))
+        self._embedded.append(table)
+        self.text.window_create(tk.END, window=table, padx=12, pady=4)
+        self.text.insert(tk.END, "\n\n")
+
+    # ---- Imagenes ----
+    def _available_width(self):
+        return max(self.text.winfo_width() - 60, 420)
+
+    @staticmethod
+    def _target_size(ow, oh, w, h, max_w, max_h):
+        """Tamano final como en HTML: width/height fijos, o proporcional si falta uno.
+        Sin medidas se encoge para caber en max_w x max_h. Nunca excede max_w."""
+        if w and h:
+            tw, th = w, h
+        elif w:
+            tw, th = w, oh * w / ow
+        elif h:
+            tw, th = ow * h / oh, h
+        else:
+            scale = min(1.0, max_w / ow, max_h / oh)
+            tw, th = ow * scale, oh * scale
+        if tw > max_w:
+            th, tw = th * max_w / tw, max_w
+        return max(1, round(tw)), max(1, round(th))
+
+    def _load_photo(self, src, w=None, h=None, max_w=None, max_h=380):
+        """Devuelve (imagen, None) o (None, motivo por el que no se pudo cargar)."""
+        path = (self.base_dir / src).resolve() if src else None
+        if path is None or not path.is_file():
+            return None, "no encontrada"
+        max_w = max_w or self._available_width()
+        key = (str(path), path.stat().st_mtime, w, h, max_w, max_h)
+        if key in self._photo_cache:
+            return self._photo_cache[key], None
         try:
             if Image is not None:
                 img = Image.open(path)
-                img.thumbnail((max_w, max_h))
-                photo = ImageTk.PhotoImage(img)
+                size = self._target_size(img.width, img.height, w, h, max_w, max_h)
+                photo = ImageTk.PhotoImage(img.convert("RGBA").resize(size, Image.LANCZOS))
             elif path.suffix.lower() in (".png", ".gif"):
                 photo = tk.PhotoImage(file=str(path))
-                factor = max(1, math.ceil(max(photo.width() / max_w, photo.height() / max_h)))
+                tw, th = self._target_size(photo.width(), photo.height(), w, h, max_w, max_h)
+                # Sin Pillow solo se puede reducir por factores enteros
+                factor = max(1, math.ceil(max(photo.width() / tw, photo.height() / th)))
                 if factor > 1:
                     photo = photo.subsample(factor)
+            else:
+                return None, "instala Pillow para ver este formato"
         except Exception:
-            photo = None
+            return None, "no se pudo abrir"
+        self._photo_cache[key] = photo
+        return photo, None
 
+    def _html_images(self, block):
+        """Muestra en una sola fila las <img> de un bloque HTML (tabla, <p> o lineas sueltas).
+        En una tabla, el texto de cada celda se usa como pie de imagen."""
+        cells = re.findall(r"<td\b[^>]*>(.*?)</td>", block, flags=re.S | re.I)
+        if not cells:
+            cells = re.findall(r"<img\b[^>]*>", block, flags=re.I)
+        items = []
+        for cell in cells:
+            tag = re.search(r"<img\b[^>]*>", cell, flags=re.I)
+            if not tag:
+                continue
+            attrs = {k.lower(): v for k, v in re.findall(r'(\w+)\s*=\s*"([^"]*)"', tag.group(0))}
+            caption = re.sub(r"<[^>]+>", " ", cell.replace(tag.group(0), ""))
+            caption = re.sub(r"\s+", " ", caption).strip()
+
+            def number(name):
+                value = re.match(r"\d+", attrs.get(name, ""))
+                return int(value.group(0)) if value else None
+            items.append((attrs.get("src", ""), attrs.get("alt", ""), number("width"),
+                          number("height"), caption))
+        if not items:
+            return
+
+        bg = self.text.cget("background")
+        row = tk.Frame(self.text, background=bg)
+        cell_w = self._available_width() // len(items) - 12
+        for col, (src, alt, w, h, caption) in enumerate(items):
+            photo, reason = self._load_photo(src, w, h, max_w=cell_w)
+            if photo is not None:
+                self._images.append(photo)
+                tk.Label(row, image=photo, background=bg).grid(row=0, column=col, padx=6, sticky="s")
+            else:
+                tk.Label(row, text=f"[{alt or src or 'imagen'}\n{reason}]", background="#f6f8fa",
+                         foreground="#8c959f", width=max(10, (w or cell_w) // 8), height=6,
+                         wraplength=max(80, (w or cell_w) - 10)).grid(row=0, column=col, padx=6)
+            if caption:
+                tk.Label(row, text=caption, background=bg, foreground="#57606a",
+                         font=self.text.tag_cget("italic", "font"),
+                         wraplength=max(80, w or cell_w)).grid(row=1, column=col, padx=6, pady=(2, 0))
+        self._embedded.append(row)
+        self.text.window_create(tk.END, window=row, pady=6)
+        self.text.tag_add("center", "end-2c", "end-1c")
+        self.text.insert(tk.END, "\n\n", "center")
+
+    def _image(self, src, alt):
+        photo, reason = self._load_photo(src)
         if photo is None:
-            reason = "no encontrada" if not path.exists() else "instala Pillow para ver este formato"
             self.text.insert(tk.END, f"[Imagen: {alt or src} — {reason}]\n\n", ("muted", "center"))
             return
         self._images.append(photo)
@@ -342,26 +457,25 @@ class Launcher(tk.Tk):
         info_bar = ttk.Frame(detail)
         info_bar.pack(fill=tk.X)
         ttk.Label(info_bar, text="Informacion del proyecto", style="Section.TLabel").pack(side=tk.LEFT)
-        ttk.Button(info_bar, text="Recargar", command=self._load_info).pack(side=tk.RIGHT)
-        ttk.Button(info_bar, text="Editar informacion", command=self._edit_info).pack(side=tk.RIGHT, padx=6)
+        self.run_button = ttk.Button(info_bar, text="▶  Ejecutar proyecto", command=self._run)
+        self.run_button.pack(side=tk.RIGHT)
+
+        # Las opciones se empacan antes que el visor para que nunca se queden sin espacio
+        run = ttk.LabelFrame(detail, text="Opciones de ejecucion", padding=8)
+        run.pack(side=tk.BOTTOM, fill=tk.X)
 
         info_border = tk.Frame(detail, background="#d0d7de", padx=1, pady=1)
         info_border.pack(fill=tk.BOTH, expand=True, pady=(4, 8))
         self.info = MarkdownView(info_border)
         self.info.pack(fill=tk.BOTH, expand=True)
-
-        run = ttk.LabelFrame(detail, text="Ejecutar", padding=8)
-        run.pack(fill=tk.X)
         self.hint_label = ttk.Label(run, style="Hint.TLabel", wraplength=640, justify=tk.LEFT)
         self.hint_label.pack(anchor=tk.W)
         self.args_frame = ttk.Frame(run)
         self.args_frame.pack(fill=tk.X, pady=(4, 0))
         controls = ttk.Frame(run)
         controls.pack(fill=tk.X, pady=(6, 0))
-        self.run_button = ttk.Button(controls, text="Ejecutar", command=self._run)
-        self.run_button.pack(side=tk.LEFT)
         self.stop_button = ttk.Button(controls, text="Detener", command=self._stop, state=tk.DISABLED)
-        self.stop_button.pack(side=tk.LEFT, padx=6)
+        self.stop_button.pack(side=tk.LEFT)
         self.status_label = ttk.Label(controls, style="Hint.TLabel")
         self.status_label.pack(side=tk.LEFT, padx=6)
 
@@ -412,27 +526,8 @@ class Launcher(tk.Tk):
         if path.is_file():
             text = path.read_text(encoding="utf-8", errors="replace")
         else:
-            text = (f"# {project['title']}\n\n{project['desc']}\n\n"
-                    f"> Aun no hay `{INFO_FILE}` para este proyecto. "
-                    "Usa **Editar informacion** para crearlo.")
+            text = f"# {project['title']}\n\n{project['desc']}\n"
         self.info.show(text, path.parent)
-
-    def _edit_info(self):
-        project = self._selected()
-        if not project:
-            return
-        path = self._info_path(project)
-        if not path.exists():
-            path.write_text(INFO_TEMPLATE.format(title=project["title"], desc=project["desc"]),
-                            encoding="utf-8")
-            self._load_info()
-        try:
-            if os.name == "nt":
-                os.startfile(path)  # abre con el editor asociado a .md
-            else:
-                subprocess.Popen(["xdg-open", str(path)])
-        except OSError:
-            subprocess.Popen(["notepad.exe", str(path)])
 
     def _refresh_status(self):
         project = self._selected()
