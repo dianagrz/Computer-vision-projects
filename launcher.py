@@ -351,11 +351,15 @@ class MarkdownView(ttk.Frame):
     def _html_images(self, block):
         """Muestra en una sola fila las <img> de un bloque HTML (tabla, <p> o lineas sueltas).
         En una tabla, el texto de cada celda se usa como pie de imagen."""
-        cells = re.findall(r"<td\b[^>]*>(.*?)</td>", block, flags=re.S | re.I)
+        cells = re.findall(r"<td\b([^>]*)>(.*?)</td>", block, flags=re.S | re.I)
         if not cells:
-            cells = re.findall(r"<img\b[^>]*>", block, flags=re.I)
+            cells = [("", img) for img in re.findall(r"<img\b[^>]*>", block, flags=re.I)]
         items = []
-        for cell in cells:
+        # valign de la celda: como en HTML, por defecto la imagen se centra verticalmente
+        sticky_for = {"top": "n", "bottom": "s", "middle": "", "center": ""}
+        for td_attrs, cell in cells:
+            valign = re.search(r'valign\s*=\s*"([^"]*)"', td_attrs, flags=re.I)
+            sticky = sticky_for.get(valign.group(1).lower() if valign else "middle", "")
             tag = re.search(r"<img\b[^>]*>", cell, flags=re.I)
             if not tag:
                 continue
@@ -367,22 +371,23 @@ class MarkdownView(ttk.Frame):
                 value = re.match(r"\d+", attrs.get(name, ""))
                 return int(value.group(0)) if value else None
             items.append((attrs.get("src", ""), attrs.get("alt", ""), number("width"),
-                          number("height"), caption))
+                          number("height"), caption, sticky))
         if not items:
             return
 
         bg = self.text.cget("background")
         row = tk.Frame(self.text, background=bg)
         cell_w = self._available_width() // len(items) - 12
-        for col, (src, alt, w, h, caption) in enumerate(items):
+        for col, (src, alt, w, h, caption, sticky) in enumerate(items):
             photo, reason = self._load_photo(src, w, h, max_w=cell_w)
             if photo is not None:
                 self._images.append(photo)
-                tk.Label(row, image=photo, background=bg).grid(row=0, column=col, padx=6, sticky="s")
+                tk.Label(row, image=photo, background=bg).grid(row=0, column=col, padx=6, sticky=sticky)
             else:
                 tk.Label(row, text=f"[{alt or src or 'imagen'}\n{reason}]", background="#f6f8fa",
                          foreground="#8c959f", width=max(10, (w or cell_w) // 8), height=6,
-                         wraplength=max(80, (w or cell_w) - 10)).grid(row=0, column=col, padx=6)
+                         wraplength=max(80, (w or cell_w) - 10)).grid(row=0, column=col, padx=6,
+                                                                      sticky=sticky)
             if caption:
                 tk.Label(row, text=caption, background=bg, foreground="#57606a",
                          font=self.text.tag_cget("italic", "font"),

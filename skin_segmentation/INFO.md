@@ -22,5 +22,10 @@ Los píxeles que cumplen las reglas se pintan de color cian sobre el cuadro orig
 
 ## Resultados
 
-<!-- ![Piel detectada](capturas/piel.png) -->
+<table>
+  <tr>
+    <td align="center"><img src="results/image.png" alt="Piel detectada" width="450"><br>La cara, el cuello y la mano se marcan como piel; ojos, cejas, cabello y ropa quedan fuera</td>
+  </tr>
+</table>
+
 _Por completar: en qué condiciones de luz funciona bien y en cuáles falla._

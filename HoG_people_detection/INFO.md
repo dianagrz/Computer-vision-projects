@@ -19,5 +19,11 @@ Detecta personas en tiempo real con la webcam y sigue a la que está más cerca 
 
 ## Resultados
 
-<!-- Agrega capturas así: ![Persona detectada](capturas/deteccion.png) -->
-_Por completar._
+<table>
+  <tr>
+    <td align="center"><img src="results/found.png" alt="Persona encontrada" width="330"><br>Persona detectada y en seguimiento</td>
+    <td align="center"><img src="results/not_found.png" alt="Persona no encontrada" width="330"><br>Sin personas en la escena</td>
+  </tr>
+</table>
+
+- Nota: Por el método elegido para buscar a las personas, solo detecta a una persona a la vez.

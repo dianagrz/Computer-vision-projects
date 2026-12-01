@@ -26,8 +26,10 @@ nuevo = (pixel − media_s) · (desv_r / desv_s) + media_r
 
 <table>
   <tr>
-    <td align="center"><img src="referencia.png" alt="Referencia" width="230"><br>Referencia de paleta de colores</td>
-    <td align="center"><img src="image.png" alt="Imagen base" width="230"><br>Imagen base</td>
-    <td align="center"><img src="results/result.png" alt="Resultado" width="230"><br>Imagen resultante</td>
+    <td align="center" valign="middle"><img src="referencia.png" alt="Referencia" width="230"><br>Referencia de paleta de colores</td>
+    <td align="center" valign="middle"><img src="image.png" alt="Imagen base" width="230"><br>Imagen base</td>
+    <td align="center" valign="middle"><img src="results/result.png" alt="Resultado" width="230"><br>Imagen resultante</td>
   </tr>
 </table>
+
+- Nota: El programa no recorta la imágen, el resultado se muestra así por la captura de pantalla
